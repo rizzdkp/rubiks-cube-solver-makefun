@@ -1,0 +1,24 @@
+NOTICE — rubiks-cube-solver-01 entry
+
+This repository integrates third-party open-source components:
+
+1. min2phase.cjs
+   Source:    https://github.com/cs0x7f/min2phase (JavaScript port of Chen
+              Shuang's min2phase two-phase Rubik's Cube solver)
+   Licence:   dual MIT / GPLv3; used here under the GPLv3 option.
+   Copyright: (c) Chen Shuang and min2phase.js contributors
+   Vendor sha256 of the vendored file min2phase.cjs in this repository:
+     d2290b47ccf0619ac9937d404ad2762eb0b9306d55a44b95be2f5a770a7ed550
+   Modifications: none; the file is vendored byte-for-byte. Integration is by
+   the repository's own main.ts, which imports it and calls initFull(),
+   Search.solution(facelets, 19, 100000, 0) and Search.next(10000, 0).
+
+2. cube.mjs
+   Source:    make.fun rubiks-cube-solver-01 competition kit,
+              program/scorer/checker/cube.mjs (the competition's checker cube
+              model), ported from cubejs 1.3.2, https://github.com/ldez/cubejs
+   Licence:   MIT
+   Copyright: "Copyright (c) 2013-2017 Petri Lehtinen <petri@digip.org>",
+              "Copyright (c) 2018 Ludovic Fernandez"
+   Modifications: none; vendored as shipped by the kit and used only for
+   parsing move strings and verifying that candidate solutions solve the cube.
