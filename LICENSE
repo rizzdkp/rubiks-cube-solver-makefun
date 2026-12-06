@@ -28,4 +28,4 @@ Third-party components (see NOTICE for provenance):
   apply. The upstream GPLv3 text is available at
   https://www.gnu.org/licenses/gpl-3.0.txt and the upstream repository carries
   LICENSE copies of both options.
-- cube.mjs: MIT License, (c) cubejs authors, see NOTICE.
+- cube.mjs and twophase.mjs: MIT License, (c) cubejs authors, see NOTICE.

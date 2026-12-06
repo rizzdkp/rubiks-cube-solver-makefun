@@ -5,69 +5,68 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import min2phase from './min2phase.cjs';
-import { Cube, parseMoves } from './cube.mjs';
+import { Cube, moveName, parseMoves } from './cube.mjs';
+import { initTables, solve } from './twophase.mjs';
 
 const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 min2phase.initFull();
 
-const isSol = (s) => typeof s === 'string' && /^([URFDLB][2']?)(\s+[URFDLB][2']?)*$/.test(s.trim());
-
-/** Normalize a solution string: trim, keep only valid move tokens in order. */
-const normalize = (s) => s.trim().split(/\s+/).filter((t) => /^([URFDLB])([2']?)$/.test(t)).join(' ');
-
-/** Verify a move string solves the facelet string with the kit's cubie model. */
-const solves = (facelets, sol) => {
+/** Verify a move string solves the facelet string with the kit's cubie model. Returns move numbers, or null. */
+const validated = (facelets, text) => {
+  if (typeof text !== 'string') return null;
+  const moves = parseMoves(text);
+  if (moves === null) return null;
   const cube = Cube.fromFacelets(facelets);
-  if (cube === null) return false;
-  const moves = parseMoves(sol);
-  if (moves === null) return false;
-  return cube.apply(moves).isSolved();
+  if (cube === null) return null;
+  return cube.apply(moves).isSolved() ? moves : null;
+};
+
+let tablesReady = false;
+
+/** Safety fallback: the house baseline solver, lazily initialized. Verified before use; throws on failure. */
+const baselineFirstSolution = (facelets) => {
+  if (!tablesReady) {
+    initTables();
+    tablesReady = true;
+  }
+  const cube = Cube.fromFacelets(facelets);
+  if (cube === null) throw new Error('cube.txt names no cube');
+  const { moves } = solve(cube, { maxLength: 22, first: true });
+  const sol = (moves ?? []).map(moveName).join(' ');
+  if (validated(facelets, sol) === null) throw new Error('baseline fallback failed to verify');
+  return moves;
 };
 
 for (const id of readdirSync(I).sort()) {
   const facelets = readFileSync(join(I, id, 'cube.txt'), 'utf8').trim();
-  let best = null; // { sol: normalized string }
+  if (Cube.fromFacelets(facelets) === null) throw new Error(`${id}/cube.txt names no cube`);
 
+  // Schedule is fixed by design: seed at depth 19 over 100000 probes, then exactly three next() refinements.
   const search = new min2phase.Search();
-  let first = null;
+  let seed = null;
   try {
-    first = search.solution(facelets, 19, 100000, 0);
+    seed = validated(facelets, search.solution(facelets, 19, 100000, 0, 0));
   } catch {
-    first = null;
+    seed = null;
   }
-  if (isSol(first) && solves(facelets, normalize(first))) {
-    best = normalize(first);
-    for (let k = 0; k < 3; k++) {
-      let n = null;
-      try {
-        n = search.next(10000, 0);
-      } catch {
-        n = null; // Error 7/8 and friends: ignore, keep the last valid solution
-      }
-      if (isSol(n)) {
-        const nn = normalize(n);
-        if (solves(facelets, nn) && nn.split(/\s+/).length < best.split(/\s+/).length) best = nn;
-      }
-    }
-  }
+  let best = seed ?? baselineFirstSolution(facelets);
+  let bestLen = best.length;
 
-  if (best === null) {
-    // Fallback: the library's default solver, then verify.
-    let fb = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let candidate = null;
     try {
-      fb = min2phase.solve(facelets);
+      candidate = validated(facelets, search.next(10000, 0, 0)); // Error 7/8 et al. parse as null: ignore, keep schedule
     } catch {
-      fb = null;
+      candidate = null;
     }
-    if (isSol(fb) && solves(facelets, normalize(fb))) {
-      best = normalize(fb);
-    } else {
-      best = '';
+    if (candidate !== null && candidate.length < bestLen) {
+      best = candidate;
+      bestLen = candidate.length;
     }
   }
 
   mkdirSync(join(O, id), { recursive: true });
-  writeFileSync(join(O, id, 'solution.txt'), best + '\n');
+  writeFileSync(join(O, id, 'solution.txt'), best.map(moveName).join(' ') + '\n');
 }
