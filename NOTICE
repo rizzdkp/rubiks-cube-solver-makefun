@@ -5,8 +5,8 @@ This repository integrates third-party open-source components:
 1. min2phase.cjs
    Source:    https://github.com/cs0x7f/min2phase (JavaScript port of Chen
               Shuang's min2phase two-phase Rubik's Cube solver)
-   Licence:   dual MIT / GPLv3; used here under the GPLv3 option.
-   Copyright: (c) Chen Shuang and min2phase.js contributors
+   Licence:   dual MIT / GPLv3; used here under the MIT option (min2phase.LICENSE)
+   Copyright: (c) 2023 Chen Shuang
    Vendor sha256 of the vendored file min2phase.cjs in this repository:
      d2290b47ccf0619ac9937d404ad2762eb0b9306d55a44b95be2f5a770a7ed550
    Modifications: none; the file is vendored byte-for-byte. Integration is by
